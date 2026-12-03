@@ -14,15 +14,24 @@ jobs:
       - uses: actions/checkout@v4
       - name: Extract project
         run: unzip -q DubStudio_MLKit_Source.zip -d android-project
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
       - name: Check Android SDK
+        shell: bash
         run: |
-          echo "SDK: $ANDROID_HOME"
-          sdkmanager --version
-          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          set -eu
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "SDK: $SDK"
+          if [[ -f "$SDK/platforms/android-35/android.jar" && -d "$SDK/build-tools/35.0.0" ]]; then
+            echo "Required SDK already installed"
+          else
+            MANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+            test -x "$MANAGER"
+            "$MANAGER" --sdk_root="$SDK" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
+          printf 'sdk.dir=%s\n' "$SDK" > android-project/local.properties
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
