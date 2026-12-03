@@ -6,6 +6,7 @@ on:
       - 'DubStudio_MLKit_Source.zip'
       - '.github/workflows/build.yml'
       - 'patch_native_recording.py'
+      - 'patch_playback_capture.py'
 permissions:
   contents: read
 jobs:
@@ -17,6 +18,12 @@ jobs:
         run: unzip -q DubStudio_MLKit_Source.zip -d android-project
       - name: Apply native recording patch
         run: python3 patch_native_recording.py android-project
+      - name: Apply playback capture patch
+        run: python3 patch_playback_capture.py android-project
+      - name: Validate JavaScript syntax
+        run: |
+          python3 -c 'from pathlib import Path; s=Path("android-project/app/src/main/assets/index.html").read_text(); Path("/tmp/dub-check.js").write_text(s.split("<script>",1)[1].split("</script>",1)[0])'
+          node --check /tmp/dub-check.js
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -43,6 +50,6 @@ jobs:
         working-directory: android-project
       - uses: actions/upload-artifact@v4
         with:
-          name: DubStudio-v1.1-APK
+          name: DubStudio-v1.2-APK
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
