@@ -4,6 +4,9 @@ on:
   push:
     paths:
       - 'DubStudio_MLKit_Source.zip'
+      - '.github/workflows/build.yml'
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,14 +18,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Check Android SDK
+        run: |
+          echo "SDK: $ANDROID_HOME"
+          sdkmanager --version
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle --no-daemon assembleDebug
+      - name: Compile APK
+        run: gradle --no-daemon assembleDebug
         working-directory: android-project
       - uses: actions/upload-artifact@v4
         with:
           name: DubStudio-debug-APK
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
